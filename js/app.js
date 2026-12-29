@@ -9,22 +9,31 @@ function ir(tela) {
   document.querySelectorAll('section').forEach((s) => (s.hidden = s.id !== tela));
 }
 
-function item(poster, texto, rotulo, acao) {
-  const li = document.createElement('li');
-  if (poster) {
-    const img = document.createElement('img');
-    img.src = poster;
-    img.alt = '';
-    li.append(img);
-  }
-  const span = document.createElement('span');
-  span.textContent = texto;
-  const botao = document.createElement('button');
+function aba(nome) {
+  avisar('');
+  document.querySelectorAll('.aba').forEach((d) => (d.hidden = d.id !== nome));
+  document.querySelectorAll('[data-aba]').forEach((b) =>
+    b.setAttribute('aria-current', b.dataset.aba === (nome === 'detalhe' ? 'buscar' : nome)));
+  scrollTo(0, 0);
+}
+
+function el(tag, texto, classe) {
+  const e = document.createElement(tag);
+  if (texto) e.textContent = texto;
+  if (classe) e.className = classe;
+  return e;
+}
+
+function cartao(poster, titulo, info, texto, rotulo, acao) {
+  const li = el('li');
+  const img = el(poster ? 'img' : 'div', '', 'capa');
+  if (poster) { img.src = poster; img.alt = ''; img.loading = 'lazy'; }
+  const corpo = el('div', '', 'corpo');
+  const botao = el('button', rotulo);
   botao.type = 'button';
-  botao.className = 'link';
-  botao.textContent = rotulo;
-  botao.onclick = acao;
-  li.append(span, botao);
+  botao.onclick = () => acao(botao);
+  corpo.append(el('h3', titulo), el('p', info, 'ano'), el('p', texto, 'texto'), botao);
+  li.append(img, corpo);
   return li;
 }
 
@@ -39,14 +48,14 @@ async function buscarTMDB(termo) {
       titulo: o.title || o.name,
       sinopse: o.overview || '',
       ano: (o.release_date || o.first_air_date || '').slice(0, 4),
-      poster: o.poster_path ? `https://image.tmdb.org/t/p/w154${o.poster_path}` : null,
+      poster: o.poster_path ? `https://image.tmdb.org/t/p/w342${o.poster_path}` : null,
     }));
 }
 
 async function buscarAniList(termo) {
   const query = `query ($s: String) { Page(perPage: 10) {
     media(search: $s, type: ANIME, isAdult: false) {
-      id title { romaji english } startDate { year } description(asHtml: false) coverImage { medium } } } }`;
+      id title { romaji english } startDate { year } description(asHtml: false) coverImage { large } } } }`;
   const r = await fetch('https://graphql.anilist.co', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -61,9 +70,11 @@ async function buscarAniList(termo) {
       .parseFromString((o.description || '').replace(/<br\s*\/?>/gi, ' '), 'text/html')
       .body.textContent.replace(/\s+/g, ' ').trim(),
     ano: o.startDate.year || '',
-    poster: o.coverImage.medium,
+    poster: o.coverImage.large,
   }));
 }
+
+let posicao = 0;
 
 $('#busca').onsubmit = async (e) => {
   e.preventDefault();
@@ -73,42 +84,52 @@ $('#busca').onsubmit = async (e) => {
     const buscar = d.get('fonte') === 'tmdb' ? buscarTMDB : buscarAniList;
     const achados = await buscar(d.get('termo').trim());
     $('#resultados').replaceChildren(...achados.map((o) =>
-      item(o.poster, `${o.titulo} ${o.ano}\n${resumir(o.sinopse)}`, 'Escolher', () => escolher(o))));
+      cartao(o.poster, o.titulo, o.ano, o.sinopse || 'Sinopse não disponível.', 'Escolher', () => escolher(o))));
     avisar(achados.length ? '' : 'Nada encontrado. Tente outro título.');
   } catch {
     avisar('A busca falhou. Confira a conexão e tente de novo.');
   }
 };
 
-const resumir = (s) =>
-  !s ? 'Sinopse não disponível.' : s.length > 180 ? `${s.slice(0, 180).trim()}…` : s;
-
 function escolher({ ano, sinopse, ...dados }) {
   obra = dados;
-  $('#sinopse').textContent = sinopse || 'Sinopse não disponível.';
-  $('#resultados').replaceChildren();
+  posicao = scrollY;
+  $('#novo').reset();
+  $('#capa').hidden = !obra.poster;
+  $('#capa').src = obra.poster || '';
   $('#escolhido').textContent = obra.titulo;
-  $('#novo').hidden = false;
-  $('#novo').scrollIntoView();
+  $('#ano').textContent = ano;
+  $('#sinopse').textContent = sinopse || 'Sinopse não disponível.';
   const hoje = new Date();
   const local = new Date(hoje - hoje.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   $('[name=assistido_em]').value = local;
   $('[name=assistido_em]').max = local;
+  aba('detalhe');
 }
+
+$('#voltar').onclick = () => { aba('buscar'); scrollTo(0, posicao); };
 
 async function desenhar() {
   const { data, error } = await db.from('registros').select('*')
     .order('assistido_em', { ascending: false }).order('criado_em', { ascending: false });
   if (error) return avisar('Não foi possível carregar o diário. Tente de novo.');
-  $('#lista').replaceChildren(...data.map((r) => {
+  const itens = data.map((r) => {
     const quando = r.assistido_em.split('-').reverse().join('/');
-    const texto = `${r.titulo}\n${quando}, nota ${r.nota}${r.reassistindo ? ', reassistindo' : ', primeira vez'}${r.resenha ? '\n' + r.resenha : ''}`;
-    return item(r.poster, texto, 'Remover', async () => {
+    const info = `★ ${String(r.nota).replace('.', ',')} · ${quando} · ${r.reassistindo ? 'Reassistindo' : 'Primeira vez'}`;
+    return cartao(r.poster, r.titulo, info, r.resenha || 'Sem resenha.', 'Remover', async (botao) => {
+      if (botao.textContent === 'Remover') return (botao.textContent = 'Confirmar remoção');
       if ((await db.from('registros').delete().eq('id', r.id)).error) return avisar('Não foi possível remover.');
       desenhar();
     });
-  }));
+  });
+  itens.forEach((li) => li.classList.add('completo'));
+  $('#lista').replaceChildren(...(itens.length ? itens : [el('li', 'Nada por aqui ainda. Busque um título para começar.')]));
 }
+
+document.querySelectorAll('[data-aba]').forEach((b) => (b.onclick = () => {
+  aba(b.dataset.aba);
+  if (b.dataset.aba === 'meus') desenhar();
+}));
 
 $('#novo').onsubmit = async (e) => {
   e.preventDefault();
@@ -124,17 +145,18 @@ $('#novo').onsubmit = async (e) => {
   });
   botao.disabled = false;
   if (error) return avisar('Não foi possível salvar. Tente de novo.');
-  e.target.reset();
-  e.target.hidden = true;
+  aba('meus');
   avisar('Salvo no diário.');
   desenhar();
 };
 
 function abrirDiario(usuario) {
+  // Tira o token de confirmação da barra de endereço
+  if (location.hash.includes('access_token')) history.replaceState(null, '', location.pathname);
   const nome = usuario.user_metadata?.nome;
-  $('#ola').textContent = nome ? `Diário de ${nome}` : 'Seu diário';
+  $('#ola').textContent = nome ? `Olá, ${nome}. O que você assistiu?` : 'O que você assistiu?';
   ir('diario');
-  desenhar();
+  aba('buscar');
 }
 
 document.querySelectorAll('[data-ir]').forEach((b) => (b.onclick = () => ir(b.dataset.ir)));
@@ -160,7 +182,7 @@ $('#sair').onclick = async () => {
   await db.auth.signOut();
   $('#lista').replaceChildren();
   $('#resultados').replaceChildren();
-  $('#novo').hidden = true;
+  $('#busca').reset();
   ir('inicio');
 };
 
