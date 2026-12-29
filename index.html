@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Penvie: seu diário de filmes</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section id="inicio">
+    <h1><img src="assets/logo.png" alt="Penvie"></h1>
+    <p>Guarde os filmes que você viu.</p>
+    <div class="acoes">
+      <button data-ir="cadastro">Criar conta</button>
+      <button class="contorno" data-ir="entrar">Entrar</button>
+    </div>
+    <p class="separador">ou continue com</p>
+    <div class="social">
+      <button aria-label="Continuar com Google">Google</button>
+      <button aria-label="Continuar com Facebook">Facebook</button>
+      <button aria-label="Continuar com X">X</button>
+    </div>
+    <p id="aviso" role="status"></p>
+  </section>
+
+  <section id="cadastro" hidden>
+    <h2>Criar conta</h2>
+    <form class="conta">
+      <label>Nome <input name="nome" required autocomplete="name"></label>
+      <label>E-mail <input type="email" required autocomplete="email"></label>
+      <label>Senha <input type="password" minlength="6" required autocomplete="new-password"></label>
+      <button>Criar conta</button>
+    </form>
+    <button class="link" data-ir="inicio">Voltar</button>
+  </section>
+
+  <section id="entrar" hidden>
+    <h2>Entrar</h2>
+    <form class="conta">
+      <label>E-mail <input type="email" required autocomplete="email"></label>
+      <label>Senha <input type="password" required autocomplete="current-password"></label>
+      <button>Entrar</button>
+    </form>
+    <button class="link" data-ir="inicio">Voltar</button>
+  </section>
+
+  <section id="diario" hidden>
+    <h2 id="ola"></h2>
+    <form id="novo">
+      <label>Filme <input name="titulo" required maxlength="100"></label>
+      <label>Nota
+        <select name="nota">
+          <option value="5">★★★★★</option><option value="4">★★★★</option>
+          <option value="3">★★★</option><option value="2">★★</option><option value="1">★</option>
+        </select>
+      </label>
+      <button>Salvar filme</button>
+    </form>
+    <ul id="lista"></ul>
+    <button class="link" id="sair">Sair</button>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
