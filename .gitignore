@@ -1,0 +1,15 @@
+# Segredos e arquivos locais
+.env
+.env.*
+*.local
+supabase/.temp/
+
+# Sistema e editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Pacotes
+node_modules/
+*.zip
