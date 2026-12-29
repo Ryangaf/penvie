@@ -37,6 +37,7 @@ async function buscarTMDB(termo) {
       fonte: 'tmdb',
       obra_id: `${o.media_type}-${o.id}`,
       titulo: o.title || o.name,
+      sinopse: o.overview || '',
       ano: (o.release_date || o.first_air_date || '').slice(0, 4),
       poster: o.poster_path ? `https://image.tmdb.org/t/p/w154${o.poster_path}` : null,
     }));
@@ -45,7 +46,7 @@ async function buscarTMDB(termo) {
 async function buscarAniList(termo) {
   const query = `query ($s: String) { Page(perPage: 10) {
     media(search: $s, type: ANIME, isAdult: false) {
-      id title { romaji english } startDate { year } coverImage { medium } } } }`;
+      id title { romaji english } startDate { year } description(asHtml: false) coverImage { medium } } } }`;
   const r = await fetch('https://graphql.anilist.co', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -56,6 +57,9 @@ async function buscarAniList(termo) {
     fonte: 'anilist',
     obra_id: String(o.id),
     titulo: o.title.english || o.title.romaji,
+    sinopse: new DOMParser()
+      .parseFromString((o.description || '').replace(/<br\s*\/?>/gi, ' '), 'text/html')
+      .body.textContent.replace(/\s+/g, ' ').trim(),
     ano: o.startDate.year || '',
     poster: o.coverImage.medium,
   }));
@@ -69,18 +73,23 @@ $('#busca').onsubmit = async (e) => {
     const buscar = d.get('fonte') === 'tmdb' ? buscarTMDB : buscarAniList;
     const achados = await buscar(d.get('termo').trim());
     $('#resultados').replaceChildren(...achados.map((o) =>
-      item(o.poster, `${o.titulo} ${o.ano}`, 'Escolher', () => escolher(o))));
+      item(o.poster, `${o.titulo} ${o.ano}\n${resumir(o.sinopse)}`, 'Escolher', () => escolher(o))));
     avisar(achados.length ? '' : 'Nada encontrado. Tente outro título.');
   } catch {
     avisar('A busca falhou. Confira a conexão e tente de novo.');
   }
 };
 
-function escolher({ ano, ...dados }) {
+const resumir = (s) =>
+  !s ? 'Sinopse não disponível.' : s.length > 180 ? `${s.slice(0, 180).trim()}…` : s;
+
+function escolher({ ano, sinopse, ...dados }) {
   obra = dados;
+  $('#sinopse').textContent = sinopse || 'Sinopse não disponível.';
   $('#resultados').replaceChildren();
   $('#escolhido').textContent = obra.titulo;
   $('#novo').hidden = false;
+  $('#novo').scrollIntoView();
   const hoje = new Date();
   const local = new Date(hoje - hoje.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   $('[name=assistido_em]').value = local;
