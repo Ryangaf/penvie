@@ -44,25 +44,49 @@
   </section>
 
   <section id="diario" hidden>
-    <h2 id="ola"></h2>
-    <form id="busca">
-      <label>Buscar em <select name="fonte"><option value="tmdb">Filmes e séries (TMDB)</option><option value="anilist">Animes (AniList)</option></select></label>
-      <label>Título <input name="termo" required></label>
-      <button>Buscar</button>
-    </form>
-    <ul id="resultados"></ul>
-    <form id="novo" hidden>
-      <h3 id="escolhido"></h3>
-      <p id="sinopse"></p>
-      <label>Data em que assistiu <input type="date" name="assistido_em" required></label>
-      <label>Nota (0,5 a 5) <input type="number" name="nota" min="0.5" max="5" step="0.5" required></label>
-      <label>Resenha <textarea name="resenha" rows="4" maxlength="5000"></textarea></label>
-      <label>Sessão <select name="reassistindo"><option value="">Primeira vez</option><option value="1">Reassistindo</option></select></label>
-      <button>Salvar no diário</button>
-    </form>
+    <header>
+      <strong>Penvie</strong>
+      <nav>
+        <button type="button" data-aba="buscar">Buscar</button>
+        <button type="button" data-aba="meus">Meu diário</button>
+      </nav>
+      <button type="button" class="link" id="sair">Sair</button>
+    </header>
     <p class="msg" role="status"></p>
-    <ul id="lista"></ul>
-    <button class="link" id="sair">Sair</button>
+
+    <div id="buscar" class="aba">
+      <h2 id="ola"></h2>
+      <form id="busca">
+        <select name="fonte" aria-label="Buscar em"><option value="tmdb">Filmes e séries</option><option value="anilist">Animes</option></select>
+        <input name="termo" aria-label="Título" placeholder="Digite um título" required>
+        <button>Buscar</button>
+      </form>
+      <ul id="resultados" class="grade"></ul>
+    </div>
+
+    <div id="detalhe" class="aba" hidden>
+      <button type="button" class="link" id="voltar">← Voltar à pesquisa</button>
+      <article>
+        <img id="capa" alt="">
+        <div>
+          <h2 id="escolhido"></h2>
+          <p class="ano" id="ano"></p>
+          <p id="sinopse"></p>
+        </div>
+      </article>
+      <form id="novo">
+        <label>Data em que assistiu <input type="date" name="assistido_em" required></label>
+        <label>Nota (0,5 a 5) <input type="number" name="nota" min="0.5" max="5" step="0.5" required></label>
+        <label>Sessão <select name="reassistindo"><option value="">Primeira vez</option><option value="1">Reassistindo</option></select></label>
+        <label class="larga">Resenha <textarea name="resenha" rows="5" maxlength="5000"></textarea></label>
+        <button class="larga">Salvar no diário</button>
+      </form>
+    </div>
+
+    <div id="meus" class="aba" hidden>
+      <h2>Assistidos e resenhas</h2>
+      <ul id="lista" class="grade"></ul>
+    </div>
     <small>This product uses the TMDB API but is not endorsed or certified by TMDB.</small>
   </section>
 </main>
