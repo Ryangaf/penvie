@@ -115,7 +115,7 @@ async function desenhar() {
   if (error) return avisar('Não foi possível carregar o diário. Tente de novo.');
   const itens = data.map((r) => {
     const quando = r.assistido_em.split('-').reverse().join('/');
-    const info = `★ ${String(r.nota).replace('.', ',')} · ${quando} · ${r.reassistindo ? 'Reassistindo' : 'Primeira vez'}`;
+    const info = `★ ${String(r.nota).replace('.', ',')}/10 · ${quando} · ${r.reassistindo ? 'Reassistindo' : 'Primeira vez'}`;
     return cartao(r.poster, r.titulo, info, r.resenha || 'Sem resenha.', 'Remover', async (botao) => {
       if (botao.textContent === 'Remover') return (botao.textContent = 'Confirmar remoção');
       if ((await db.from('registros').delete().eq('id', r.id)).error) return avisar('Não foi possível remover.');
